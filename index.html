@@ -1,165 +1,124 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MG INTERMEDIO - MESA 01</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: #090909;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    header {
-      background: #151515;
-      border-bottom: 3px solid #e00020;
-      padding: 22px 15px;
-      text-align: center;
-    }
-    h1 { margin: 0; color: #e00020; }
-    header p { color: #bbb; margin-bottom: 0; }
-    main { max-width: 900px; margin: auto; padding: 18px; }
-    .panel {
-      background: #181818;
-      border: 1px solid #333;
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 18px;
-    }
-    h2 { color: #ed233b; margin-top: 0; }
-    input, button, textarea {
-      width: 100%;
-      padding: 13px;
-      margin: 6px 0;
-      border-radius: 7px;
-      border: 1px solid #444;
-      font-size: 16px;
-    }
-    input, textarea { background: #090909; color: white; }
-    button {
-      background: #d90020;
-      color: white;
-      border: 0;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:active { background: #990018; }
-    .seat {
-      display: inline-block;
-      width: 30%;
-      min-width: 90px;
-      background: #252525;
-      border: 1px solid #444;
-      border-radius: 8px;
-      padding: 12px 5px;
-      margin: 3px;
-      text-align: center;
-    }
-    .muted { color: #aaa; font-size: 13px; }
-    #messages {
-      height: 180px;
-      overflow-y: auto;
-      background: #090909;
-      padding: 10px;
-      border-radius: 7px;
-      margin-bottom: 8px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MG INTERMEDIO - MESA 01</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
+header{background:#160707;border-bottom:2px solid #d40000;padding:22px 15px;text-align:center}
+h1{margin:0;color:#ff2525;font-size:27px;letter-spacing:2px}
+header p{color:#bbb;margin:7px 0 0;font-size:12px}
+main{max-width:950px;margin:auto;padding:16px}
+.panel{background:#151515;border:1px solid #333;border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:17px;color:#ff3333;margin:0 0 14px}
+input,button{width:100%;padding:13px;border-radius:7px;font-size:15px;margin-top:8px}
+input{background:#080808;border:1px solid #555;color:white}
+button{background:#c90000;color:white;border:0;font-weight:bold;cursor:pointer}
+button:active{background:#8c0000}
+#status{color:#aaa;font-size:13px;margin-top:10px}
+#seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seat{background:#202020;border:1px solid #444;border-radius:7px;padding:10px;font-size:13px;overflow-wrap:anywhere}
+.seat strong{color:#ff3333}
+.seat.empty{color:#777}
+#messages{height:190px;overflow-y:auto;background:#080808;border:1px solid #333;border-radius:7px;padding:10px;font-size:13px}
+.message{padding:6px 0;border-bottom:1px solid #292929;overflow-wrap:anywhere}
+.message b{color:#ff4444}
+.small{color:#999;font-size:12px;line-height:1.5}
+@media(min-width:600px){#seats{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
 </head>
 <body>
-  <header>
-    <h1>MG INTERMEDIO</h1>
-    <p>MESA 01 · SALA PRIVADA</p>
-  </header>
+<header>
+<h1>MG INTERMEDIO</h1>
+<p>MESA 01 · SALA PRIVADA</p>
+</header>
+<main>
+<section class="panel">
+<h2>ENTRAR A LA MESA</h2>
+<input id="nickname" maxlength="20" placeholder="Escribí tu nombre">
+<button onclick="joinRoom()">ENTRAR A JUGAR</button>
+<div id="status">50 lugares disponibles</div>
+</section>
+<section class="panel">
+<h2>MESA DE JUEGO</h2>
+<p class="small">Participantes de la mesa</p>
+<div id="seats"></div>
+</section>
+<section class="panel">
+<h2>CHAT DE LA MESA</h2>
+<div id="messages"></div>
+<input id="chatInput" maxlength="300" placeholder="Escribí un mensaje">
+<button onclick="sendMessage()">ENVIAR MENSAJE</button>
+</section>
+<section class="panel">
+<h2>MG INTERMEDIO</h2>
+<p class="small">Sala de juego con puntos ficticios. Las fichas físicas se manejan en la mesa.</p>
+<p class="small">Versión inicial. La conexión compartida entre teléfonos, el reparto de cartas, los permisos de anfitrión y coanfitriones, y el audio y vídeo todavía deben conectarse.</p>
+</section>
+</main>
+<script>
+const MAX_PLAYERS=50;
+let players=[];
+let currentPlayer="";
 
-  <main>
-    <section class="panel">
-      <h2>Entrar a la mesa</h2>
-      <input id="nickname" placeholder="Escribí tu nombre">
-      <button onclick="joinRoom()">ENTRAR A LA SALA</button>
-      <p id="welcome" class="muted">Esperando jugadores...</p>
-    </section>
-
-    <section class="panel">
-      <h2>Jugadores · 10 lugares</h2>
-      <div id="seats"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Mesa de juego</h2>
-      <p class="muted">Las cartas repartidas por el administrador se mostrarán aquí cuando conectemos el sistema de juego.</p>
-      <div id="cards">🂠 🂠 🂠 🂠 🂠</div>
-    </section>
-
-    <section class="panel">
-      <h2>Chat de la mesa</h2>
-      <div id="messages">Bienvenidos a MG INTERMEDIO.</div>
-      <input id="message" placeholder="Escribí un mensaje">
-      <button onclick="sendMessage()">ENVIAR MENSAJE</button>
-    </section>
-
-    <section class="panel">
-      <h2>Audio y video</h2>
-      <p class="muted">La conexión de voz y video se incorporará en la siguiente etapa.</p>
-    </section>
-
-    <p class="muted">MG INTERMEDIO · Puntos ficticios · Sin dinero real</p>
-  </main>
-
-  <script>
-    let players = [];
-    let currentPlayer = "";
-
-    function renderSeats() {
-      const area = document.getElementById("seats");
-      area.innerHTML = "";
-      for (let i = 0; i < 10; i++) {
-        const seat = document.createElement("div");
-        seat.className = "seat";
-        seat.textContent = players[i] || "Lugar " + (i + 1);
-        area.appendChild(seat);
-      }
-    }
-
-    function joinRoom() {
-      const name = document.getElementById("nickname").value.trim();
-      if (!name) {
-        alert("Escribí tu nombre para entrar.");
-        return;
-      }
-      if (players.includes(name)) {
-        alert("Ese nombre ya está en esta sesión.");
-        return;
-      }
-      if (players.length >= 10) {
-        alert("La mesa está completa.");
-        return;
-      }
-      currentPlayer = name;
-      players.push(name);
-      document.getElementById("welcome").textContent =
-        "Bienvenido, " + name + ".";
-      renderSeats();
-    }
-
-    function sendMessage() {
-      const field = document.getElementById("message");
-      const message = field.value.trim();
-      if (!currentPlayer) {
-        alert("Primero entrá a la sala.");
-        return;
-      }
-      if (!message) return;
-
-      const line = document.createElement("p");
-      line.textContent = currentPlayer + ": " + message;
-      document.getElementById("messages").appendChild(line);
-      field.value = "";
-    }
-
-    renderSeats();
-  </script>
+function renderSeats(){
+ const area=document.getElementById("seats");
+ area.innerHTML="";
+ for(let i=0;i<MAX_PLAYERS;i++){
+  const div=document.createElement("div");
+  div.className="seat"+(players[i]?"":" empty");
+  div.innerHTML=players[i]
+   ? "<strong>LUGAR "+(i+1)+"</strong><br>"+escapeHTML(players[i])
+   : "LUGAR "+(i+1)+" · LIBRE";
+  area.appendChild(div);
+ }
+ document.getElementById("status").textContent=
+ players.length+" de "+MAX_PLAYERS+" lugares ocupados · "+
+ (MAX_PLAYERS-players.length)+" disponibles";
+}
+function escapeHTML(value){
+ return value.replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+ });
+}
+function joinRoom(){
+ const input=document.getElementById("nickname");
+ const name=input.value.trim();
+ if(!name){alert("Escribí tu nombre para entrar.");return;}
+ if(currentPlayer){alert("Ya estás dentro de esta sesión.");return;}
+ if(players.some(p=>p.toLowerCase()===name.toLowerCase())){
+  alert("Ese nombre ya está ocupado. Elegí otro.");return;
+ }
+ if(players.length>=MAX_PLAYERS){alert("La mesa está completa.");return;}
+ currentPlayer=name;
+ players.push(name);
+ input.disabled=true;
+ renderSeats();
+ addMessage("SISTEMA",name+" entró a la mesa.");
+}
+function addMessage(name,message){
+ const area=document.getElementById("messages");
+ const div=document.createElement("div");
+ div.className="message";
+ const who=document.createElement("b");
+ who.textContent=name+": ";
+ div.appendChild(who);
+ div.appendChild(document.createTextNode(message));
+ area.appendChild(div);
+ area.scrollTop=area.scrollHeight;
+}
+function sendMessage(){
+ if(!currentPlayer){alert("Primero tenés que entrar a la mesa.");return;}
+ const input=document.getElementById("chatInput");
+ const message=input.value.trim();
+ if(!message)return;
+ addMessage(currentPlayer,message);
+ input.value="";
+}
+renderSeats();
+</script>
 </body>
 </html>
